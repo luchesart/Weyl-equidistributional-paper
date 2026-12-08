@@ -1,0 +1,2158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Weyl's Accelerating Rotation — Torus T² & Stroboscopic Shadow S¹ | raylight.info</title>
+  <meta name="description" content="Interactive 3D visualization of Hermann Weyl's equidistribution theorem for {n²α}: continuous flow on the torus T², accelerating circular projection S¹, and stroboscopic aliasing at Pell resonances." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23070b14'/%3E%3Ccircle cx='32' cy='32' r='21' fill='none' stroke='%2338bdf8' stroke-width='4'/%3E%3Cellipse cx='32' cy='32' rx='21' ry='9' fill='none' stroke='%23fbbf24' stroke-width='2.5' stroke-dasharray='4 3'/%3E%3Ccircle cx='49' cy='20' r='4.5' fill='%23fbbf24'/%3E%3C/svg%3E" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    :root {
+      --bg-deep: #060913;
+      --bg-panel: #0d1324;
+      --bg-panel-alt: #111930;
+      --bg-control: #16203a;
+      --border: rgba(148, 163, 184, 0.16);
+      --border-bright: rgba(56, 189, 248, 0.38);
+      --text-main: #e2e8f0;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --cyan: #38bdf8;
+      --cyan-glow: rgba(56, 189, 248, 0.25);
+      --gold: #fbbf24;
+      --gold-glow: rgba(251, 191, 36, 0.25);
+      --emerald: #34d399;
+      --rose: #fb7185;
+      --violet: #a78bfa;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      background: radial-gradient(circle at 15% 0%, #101a35 0%, var(--bg-deep) 55%);
+      color: var(--text-main);
+      min-height: 100vh;
+      line-height: 1.45;
+      overflow-x: hidden;
+    }
+
+    .app-shell {
+      max-width: 1520px;
+      margin: 0 auto;
+      padding: 16px 18px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Header */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 14px 18px;
+      background: linear-gradient(135deg, rgba(17, 25, 48, 0.92), rgba(13, 19, 36, 0.92));
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+    }
+
+    .brand-eyebrow {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      margin-bottom: 3px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 10px var(--cyan);
+    }
+
+    .topbar h1 {
+      font-size: clamp(17px, 2vw, 22px);
+      font-weight: 700;
+      color: #f8fafc;
+      letter-spacing: -0.01em;
+    }
+
+    .topbar-sub {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .math-inline {
+      font-family: 'Cambria Math', 'Times New Roman', Georgia, serif;
+      color: #bae6fd;
+      font-style: italic;
+    }
+
+    .mode-switch {
+      display: flex;
+      background: #080d1a;
+      padding: 4px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      gap: 4px;
+    }
+
+    .mode-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      white-space: nowrap;
+    }
+
+    .mode-btn:hover {
+      color: #fff;
+    }
+
+    .mode-btn.active-continuous {
+      background: linear-gradient(135deg, #0284c7, #0ea5e9);
+      color: #fff;
+      box-shadow: 0 2px 12px rgba(14, 165, 233, 0.35);
+    }
+
+    .mode-btn.active-strobe {
+      background: linear-gradient(135deg, #d97706, #f59e0b);
+      color: #090d16;
+      box-shadow: 0 2px 12px rgba(245, 158, 11, 0.35);
+    }
+
+    /* Controls Deck */
+    .controls-deck {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 14px;
+    }
+
+    @media (max-width: 1080px) {
+      .controls-deck {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+    }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .btn {
+      background: var(--bg-control);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      padding: 7px 13px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn:hover {
+      background: #1e2c4f;
+      border-color: rgba(148, 163, 184, 0.35);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #0284c7, #2563eb);
+      border-color: rgba(56, 189, 248, 0.45);
+      color: #fff;
+      min-width: 122px;
+      justify-content: center;
+    }
+
+    .btn-primary:hover {
+      background: linear-gradient(135deg, #0ea5e9, #3b82f6);
+    }
+
+    .btn-primary.playing {
+      background: linear-gradient(135deg, #be123c, #e11d48);
+      border-color: rgba(251, 113, 133, 0.5);
+    }
+
+    .btn-gold {
+      border-color: rgba(251, 191, 36, 0.35);
+      color: #fde68a;
+    }
+
+    .sliders-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(205px, 1fr));
+      gap: 12px;
+      align-items: end;
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .control-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .control-val {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      color: #f8fafc;
+      font-weight: 700;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--cyan);
+      cursor: pointer;
+      height: 6px;
+    }
+
+    select {
+      background: var(--bg-control);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      outline: none;
+    }
+
+    select:focus {
+      border-color: var(--cyan);
+    }
+
+    /* Pell Resonances Box */
+    .pell-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      gap: 8px;
+    }
+
+    .pell-title {
+      font-size: 12.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--gold);
+    }
+
+    .pell-hint {
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .pell-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 7px;
+    }
+
+    .pell-btn {
+      background: rgba(22, 32, 58, 0.72);
+      border: 1px solid rgba(251, 191, 36, 0.22);
+      border-radius: 9px;
+      padding: 7px 10px;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      color: var(--text-main);
+    }
+
+    .pell-btn:hover {
+      background: rgba(251, 191, 36, 0.12);
+      border-color: var(--gold);
+      transform: translateY(-1px);
+    }
+
+    .pell-btn.active {
+      background: rgba(251, 191, 36, 0.17);
+      border-color: var(--gold);
+      box-shadow: 0 0 14px rgba(251, 191, 36, 0.18);
+    }
+
+    .pell-step {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--gold);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .pell-desc {
+      font-size: 11.5px;
+      color: #cbd5e1;
+      margin-top: 2px;
+    }
+
+    .tag-back {
+      color: var(--rose);
+      font-weight: 700;
+    }
+
+    .tag-freeze {
+      color: var(--cyan);
+      font-weight: 700;
+    }
+
+    /* Telemetry Strip */
+    .telemetry-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 10px;
+    }
+
+    .metric-box {
+      background: rgba(13, 19, 36, 0.9);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 9px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .metric-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+
+    .metric-value {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 17px;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+
+    .metric-sub {
+      font-size: 11.5px;
+      color: var(--text-dim);
+    }
+
+    /* 4 Synchronized Views Grid */
+    .views-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    @media (max-width: 980px) {
+      .views-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .view-panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      min-height: 395px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.3);
+    }
+
+    .panel-header {
+      padding: 10px 14px;
+      background: rgba(8, 13, 26, 0.65);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .panel-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #f1f5f9;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .panel-badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.13);
+      color: var(--cyan);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+    }
+
+    .panel-actions {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .mini-btn {
+      background: rgba(22, 32, 58, 0.9);
+      color: #cbd5e1;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 3px 8px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .mini-btn:hover {
+      border-color: var(--cyan);
+      color: #fff;
+    }
+
+    .mini-btn.active {
+      background: rgba(56, 189, 248, 0.2);
+      border-color: var(--cyan);
+      color: #fff;
+    }
+
+    .canvas-wrap {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      min-height: 330px;
+      background: radial-gradient(circle at 50% 50%, #0f172e 0%, #070b16 100%);
+    }
+
+    .canvas-wrap canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .overlay-legend {
+      position: absolute;
+      left: 10px;
+      bottom: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: rgba(6, 9, 19, 0.78);
+      border: 1px solid var(--border);
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 11.5px;
+      color: #cbd5e1;
+      pointer-events: none;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .swatch {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .flash-banner {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background: rgba(6, 9, 19, 0.85);
+      border: 1px solid rgba(251, 191, 36, 0.4);
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11.5px;
+      color: #fde68a;
+      pointer-events: none;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+
+    .footer-note {
+      background: rgba(13, 19, 36, 0.75);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .footer-note strong {
+      color: #e2e8f0;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div>
+        <div class="brand-eyebrow">
+          <span class="brand-dot"></span>
+          <span>RAYLIGHT.INFO • ERGODIC GEOMETRY &amp; WEYL'S EQUIDISTRIBUTION THEOREM (1916)</span>
+        </div>
+        <h1>Accelerating Rotation <span class="math-inline">{n²α}</span>: Continuous Torus <span class="math-inline">𝕋²</span> vs. Stroboscopic Shadow <span class="math-inline">S¹</span></h1>
+        <div class="topbar-sub">
+          Flow <span class="math-inline">x(t) = 2αt mod 1, y(t) = αt² mod 1</span> with linearly increasing frequency <span class="math-inline">ẏ(t) = 2αt</span> and integer strobe at <span class="math-inline">t = n ∈ ℤ</span>
+        </div>
+      </div>
+      <div class="mode-switch" role="group" aria-label="Visualization mode">
+        <button id="btnModeContinuous" class="mode-btn active-continuous" type="button">Continuous Flow + Strobe</button>
+        <button id="btnModeStrobe" class="mode-btn" type="button">Strobe Only (t = n)</button>
+      </div>
+    </header>
+
+    <!-- Controls & Pell Resonances -->
+    <section class="controls-deck">
+      <div class="card">
+        <div class="controls-row">
+          <button id="btnPlay" class="btn btn-primary" type="button">▶ Play</button>
+          <button id="btnStepAnim" class="btn btn-gold" type="button" title="Smoothly animate the interval to the next integer n+1">⚡ Animate Step n → n+1</button>
+          <button id="btnStepInstant" class="btn" type="button" title="Jump directly to the next integer n+1">+1 Strobe</button>
+          <button id="btnBurst100" class="btn" type="button" title="Add 100 integer steps to test Weyl's equidistribution histogram">+100 Steps</button>
+          <button id="btnReset" class="btn" type="button">↺ Reset</button>
+        </div>
+
+        <div class="sliders-grid">
+          <div class="control-group">
+            <div class="control-label">
+              <span>Continuous Time <em>t</em></span>
+              <span id="lblTime" class="control-val">t = 0.000</span>
+            </div>
+            <input id="sliderTime" type="range" min="0" max="120" step="0.002" value="0" />
+          </div>
+
+          <div class="control-group">
+            <div class="control-label">
+              <span>Time Speed (dt/s)</span>
+              <span id="lblSpeed" class="control-val">0.45 units/s</span>
+            </div>
+            <input id="sliderSpeed" type="range" min="-1.7" max="0.6" step="0.02" value="-0.347" />
+          </div>
+
+          <div class="control-group">
+            <div class="control-label">
+              <span>Multiplier α</span>
+              <span id="lblAlphaType" class="control-val" style="color: var(--cyan);">Irrational (ergodic)</span>
+            </div>
+            <select id="selectAlpha">
+              <option value="sqrt2" selected>α = √2 ≈ 1.41421356 (irrational)</option>
+              <option value="pi">α = π ≈ 3.14159265 (irrational)</option>
+              <option value="phi">α = φ ≈ 1.61803399 (golden ratio)</option>
+              <option value="euler">α = e ≈ 2.71828183 (irrational)</option>
+              <option value="r3_7">α = 3/7 ≈ 0.42857143 (rational — 7-cycle)</option>
+              <option value="r22_7">α = 22/7 ≈ 3.14285714 (rational — 7-cycle)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="pell-header">
+          <span class="pell-title">Stroboscopic Illusions — Pell Resonances (for α = √2)</span>
+          <span class="pell-hint">Click for slow-motion step replay</span>
+        </div>
+        <div class="pell-grid">
+          <button class="pell-btn" data-n="0" data-speed="0.45" type="button">
+            <div class="pell-step"><span>n = 0 → 1</span><span>2n+1 = 1</span></div>
+            <div class="pell-desc">Real <strong>1.41 rev</strong> → Strobe: +149.1°</div>
+          </button>
+          <button class="pell-btn" data-n="2" data-speed="0.26" type="button">
+            <div class="pell-step"><span>n = 2 → 3</span><span>2n+1 = 5</span></div>
+            <div class="pell-desc">Real <strong>7.07 rev</strong> → Strobe: only +25.6°</div>
+          </button>
+          <button class="pell-btn" data-n="3" data-speed="0.22" type="button">
+            <div class="pell-step"><span>n = 3 → 4</span><span>2n+1 = 7</span></div>
+            <div class="pell-desc">Real <strong>9.90 rev</strong> → <span class="tag-back">Backward −36.2°</span></div>
+          </button>
+          <button class="pell-btn" data-n="14" data-speed="0.13" type="button">
+            <div class="pell-step"><span>n = 14 → 15</span><span>2n+1 = 29</span></div>
+            <div class="pell-desc">Real <strong>41.01 rev</strong> → <span class="tag-freeze">Nearly still +4.4°</span></div>
+          </button>
+          <button class="pell-btn" data-n="84" data-speed="0.06" type="button">
+            <div class="pell-step"><span>n = 84 → 85</span><span>2n+1 = 169</span></div>
+            <div class="pell-desc">Real <strong>239.002 rev</strong> → <span class="tag-freeze">Freezes +0.75°</span></div>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Live Telemetry -->
+    <section class="telemetry-strip">
+      <div class="metric-box">
+        <span class="metric-label">Current Step / Time</span>
+        <span id="metStep" class="metric-value">n = 0 (t = 0.00)</span>
+        <span id="metTorCoords" class="metric-sub">x = 0.000, y = 0.000</span>
+      </div>
+      <div class="metric-box">
+        <span class="metric-label">Instantaneous Freq ẏ(t) = 2αt</span>
+        <span id="metFreq" class="metric-value" style="color: var(--cyan);">0.00 rev/unit</span>
+        <span id="metNyquist" class="metric-sub">Acceleration ÿ = 2α = 2.83 rev/unit²</span>
+      </div>
+      <div class="metric-box">
+        <span class="metric-label">Real Revolutions in [n, n+1]</span>
+        <span id="metRealTurns" class="metric-value">1.414 rev</span>
+        <span id="metTotalTurns" class="metric-sub">Total accumulated: 0.00 rev</span>
+      </div>
+      <div class="metric-box">
+        <span class="metric-label">Apparent Stroboscopic Jump</span>
+        <span id="metStrobeJump" class="metric-value" style="color: var(--gold);">+149.1°</span>
+        <span id="metIllusionNote" class="metric-sub">Hidden full revolutions: 1</span>
+      </div>
+      <div class="metric-box">
+        <span class="metric-label">Weyl Equidistribution (24 bins)</span>
+        <span id="metWeylSpread" class="metric-value" style="color: var(--emerald);">N = 1 strobe pts</span>
+        <span id="metWeylMean" class="metric-sub">Mean ⟨y⟩ = 0.000 (ideal 0.500)</span>
+      </div>
+    </section>
+
+    <!-- 4 Synchronized Visualizations -->
+    <main class="views-grid">
+      <!-- View 1: 3D Torus & Orthogonal Shadow -->
+      <section class="view-panel">
+        <div class="panel-header">
+          <div class="panel-title">
+            <span>1. 3D Torus 𝕋² &amp; Orthogonal Shadow S¹</span>
+            <span class="panel-badge">Drag to orbit • Scroll to zoom</span>
+          </div>
+          <div class="panel-actions">
+            <button id="btnCamIso" class="mini-btn active" type="button">3D View</button>
+            <button id="btnCamShadow" class="mini-btn" type="button">Align with Shadow</button>
+          </div>
+        </div>
+        <div id="torusContainer" class="canvas-wrap">
+          <canvas id="torusFallbackCanvas" style="display:none;"></canvas>
+          <div class="overlay-legend">
+            <span class="legend-item"><span class="swatch" style="background:#38bdf8;"></span>Continuous spiral y(t)=αt²</span>
+            <span class="legend-item"><span class="swatch" style="background:#fbbf24;"></span>Strobe t = n</span>
+            <span class="legend-item"><span class="swatch" style="background:#a78bfa;"></span>Projection ray → S¹</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- View 2: Shadow Circle S^1 + Winding Spiral + Weyl Histogram -->
+      <section class="view-panel">
+        <div class="panel-header">
+          <div class="panel-title">
+            <span>2. Circular Projection S¹ &amp; 24-Bin Weyl Histogram</span>
+          </div>
+          <div class="panel-actions">
+            <span id="badgeCircleTurns" class="panel-badge">Windings in current step: 0.00</span>
+          </div>
+        </div>
+        <div id="circleWrap" class="canvas-wrap">
+          <canvas id="circleCanvas"></canvas>
+          <div id="strobeBanner" class="flash-banner">Latest strobe n=0: y = 0.0000</div>
+          <div class="overlay-legend">
+            <span class="legend-item"><span class="swatch" style="background:#38bdf8;"></span>Real accelerating phase</span>
+            <span class="legend-item"><span class="swatch" style="background:#fbbf24;"></span>Apparent strobe arc Δθ</span>
+            <span class="legend-item"><span class="swatch" style="background:#34d399;"></span>S¹ bin density</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- View 3: Unfolded Flat Torus [0,1)^2 -->
+      <section class="view-panel">
+        <div class="panel-header">
+          <div class="panel-title">
+            <span>3. Unfolded Flat Torus [0, 1)² — Increasing Slope dy/dx = t</span>
+          </div>
+          <div class="panel-actions">
+            <span id="badgeSlope" class="panel-badge">Slope dy/dx = 0.00</span>
+          </div>
+        </div>
+        <div id="flatWrap" class="canvas-wrap">
+          <canvas id="flatCanvas"></canvas>
+          <div class="overlay-legend">
+            <span class="legend-item"><span class="swatch" style="background:#38bdf8;"></span>Current step [n, t]</span>
+            <span class="legend-item"><span class="swatch" style="background:rgba(56,189,248,0.35);"></span>Previous windings</span>
+            <span class="legend-item"><span class="swatch" style="background:#fbbf24;"></span>Points (xₙ, yₙ) mod 1</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- View 4: Chirp Signal & Stroboscopic Aliasing -->
+      <section class="view-panel">
+        <div class="panel-header">
+          <div class="panel-title">
+            <span>4. Chirp Signal cos(2παt²) &amp; Stroboscopic Aliasing</span>
+          </div>
+          <div class="panel-actions">
+            <button id="btnChirpZoom" class="mini-btn active" type="button">Adaptive Window</button>
+          </div>
+        </div>
+        <div id="chirpWrap" class="canvas-wrap">
+          <canvas id="chirpCanvas"></canvas>
+          <div class="overlay-legend">
+            <span class="legend-item"><span class="swatch" style="background:#38bdf8;"></span>True carrier cos(2παt²)</span>
+            <span class="legend-item"><span class="swatch" style="background:#fbbf24;"></span>Samples t = n (sub-Nyquist)</span>
+            <span class="legend-item"><span class="swatch" style="background:#fb7185;"></span>Phantom (aliased) wave</span>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer-note">
+      <div>
+        <strong>Why the strobe hides the acceleration:</strong> The <span class="math-inline">mod 1</span> operation strips away the integer part <span class="math-inline">⌊(2n+1)α⌋</span> of full revolutions. Whenever <span class="math-inline">2n+1</span> hits a continued-fraction denominator of <span class="math-inline">√2</span> (1, 3, 5, 7, 17, 29, 41, 99, 169…), <span class="math-inline">(2n+1)√2</span> lands extraordinarily close to an integer — the point completes dozens or hundreds of real revolutions while the integer strobe sees it nearly frozen or stepping backward.
+      </div>
+      <div>raylight.info • Interactive Mathematical Visualization</div>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // --- Mathematical Constants & Multiplier Presets ---
+      const ALPHAS = {
+        sqrt2: { key: 'sqrt2', val: Math.SQRT2, label: '√2', rational: false },
+        pi:    { key: 'pi',    val: Math.PI,    label: 'π',  rational: false },
+        phi:   { key: 'phi',   val: (1 + Math.sqrt(5)) / 2, label: 'φ', rational: false },
+        euler: { key: 'euler', val: Math.E,     label: 'e',  rational: false },
+        r3_7:  { key: 'r3_7',  val: 3 / 7,      label: '3/7',  rational: true, p: 3,  q: 7 },
+        r22_7: { key: 'r22_7', val: 22 / 7,     label: '22/7', rational: true, p: 22, q: 7 }
+      };
+
+      function frac(v) {
+        const r = v % 1;
+        return r < 0 ? r + 1 : r;
+      }
+
+      // Exact modular evaluation at continuous time t = n + tau
+      function evalTorus(t, alphaObj) {
+        const clampedT = Math.max(0, t);
+        const n = Math.floor(clampedT);
+        const tau = clampedT - n;
+        if (alphaObj.rational) {
+          const p = alphaObj.p;
+          const q = alphaObj.q;
+          const nMod = n % q;
+          const xNum = ((2 * nMod * p) % q) + 2 * p * tau;
+          const yNum = (((nMod * nMod) % q) * p % q) + ((2 * nMod * p) % q) * tau + p * tau * tau;
+          return {
+            x: frac(xNum / q),
+            y: frac(yNum / q),
+            totalY: alphaObj.val * clampedT * clampedT
+          };
+        }
+        const a = alphaObj.val;
+        // Split n + tau to preserve precision at larger n
+        const x = frac(frac(2 * n * a) + 2 * a * tau);
+        const y = frac(frac(n * n * a) + frac(2 * n * a * tau) + a * tau * tau);
+        return {
+          x: x,
+          y: y,
+          totalY: a * clampedT * clampedT
+        };
+      }
+
+      function evalStrobe(n, alphaObj) {
+        if (alphaObj.rational) {
+          const p = alphaObj.p;
+          const q = alphaObj.q;
+          const nMod = n % q;
+          return {
+            n: n,
+            x: ((2 * nMod * p) % q) / q,
+            y: (((nMod * nMod) % q) * p % q) / q
+          };
+        }
+        const a = alphaObj.val;
+        return {
+          n: n,
+          x: frac(2 * n * a),
+          y: frac(n * n * a)
+        };
+      }
+
+      // Signed shortest jump on S^1 in [-0.5, +0.5]
+      function signedCircleDelta(yFrom, yTo) {
+        let d = frac(yTo - yFrom);
+        if (d > 0.5) d -= 1.0;
+        return d;
+      }
+
+      // --- Application State ---
+      const NUM_BINS = 24;
+      const state = {
+        t: 0.0,
+        maxSliderT: 120,
+        speed: 0.45,          // units of t per second
+        playing: false,
+        stopAtTargetT: null,  // used for smooth single-step / Pell preset animation
+        strobeOnly: false,
+        alphaObj: ALPHAS.sqrt2,
+        adaptiveChirp: true,
+        strobes: [],          // cached integer strobe points [0 .. floor(t)]
+        bins: new Array(NUM_BINS).fill(0),
+        sumY: 0,
+        lastCachedN: -1,
+        flashAlpha: 0.0       // visual flash intensity when crossing integer n
+      };
+
+      function rebuildStrobeCache(targetN) {
+        if (targetN < state.lastCachedN) {
+          state.strobes.length = 0;
+          state.bins.fill(0);
+          state.sumY = 0;
+          state.lastCachedN = -1;
+        }
+        for (let k = state.lastCachedN + 1; k <= targetN; k++) {
+          const pt = evalStrobe(k, state.alphaObj);
+          state.strobes.push(pt);
+          const b = Math.min(NUM_BINS - 1, Math.floor(pt.y * NUM_BINS));
+          state.bins[b]++;
+          state.sumY += pt.y;
+        }
+        state.lastCachedN = targetN;
+      }
+
+      function invalidateStrobeCache() {
+        state.lastCachedN = -1;
+        rebuildStrobeCache(Math.floor(state.t));
+      }
+
+      rebuildStrobeCache(0);
+
+      // --- DOM Elements ---
+      const btnModeContinuous = document.getElementById('btnModeContinuous');
+      const btnModeStrobe = document.getElementById('btnModeStrobe');
+      const btnPlay = document.getElementById('btnPlay');
+      const btnStepAnim = document.getElementById('btnStepAnim');
+      const btnStepInstant = document.getElementById('btnStepInstant');
+      const btnBurst100 = document.getElementById('btnBurst100');
+      const btnReset = document.getElementById('btnReset');
+      const sliderTime = document.getElementById('sliderTime');
+      const sliderSpeed = document.getElementById('sliderSpeed');
+      const selectAlpha = document.getElementById('selectAlpha');
+      const lblTime = document.getElementById('lblTime');
+      const lblSpeed = document.getElementById('lblSpeed');
+      const lblAlphaType = document.getElementById('lblAlphaType');
+
+      const metStep = document.getElementById('metStep');
+      const metTorCoords = document.getElementById('metTorCoords');
+      const metFreq = document.getElementById('metFreq');
+      const metNyquist = document.getElementById('metNyquist');
+      const metRealTurns = document.getElementById('metRealTurns');
+      const metTotalTurns = document.getElementById('metTotalTurns');
+      const metStrobeJump = document.getElementById('metStrobeJump');
+      const metIllusionNote = document.getElementById('metIllusionNote');
+      const metWeylSpread = document.getElementById('metWeylSpread');
+      const metWeylMean = document.getElementById('metWeylMean');
+
+      const badgeCircleTurns = document.getElementById('badgeCircleTurns');
+      const badgeSlope = document.getElementById('badgeSlope');
+      const strobeBanner = document.getElementById('strobeBanner');
+      const btnCamIso = document.getElementById('btnCamIso');
+      const btnCamShadow = document.getElementById('btnCamShadow');
+      const btnChirpZoom = document.getElementById('btnChirpZoom');
+      const pellButtons = document.querySelectorAll('.pell-btn');
+
+      // --- UI Helpers ---
+      function setPlaying(play) {
+        state.playing = play;
+        if (play) {
+          btnPlay.textContent = '⏸ Pause';
+          btnPlay.classList.add('playing');
+        } else {
+          btnPlay.textContent = '▶ Play';
+          btnPlay.classList.remove('playing');
+        }
+      }
+
+      function setSpeedValue(spd) {
+        state.speed = spd;
+        const logVal = Math.log10(spd);
+        sliderSpeed.value = Math.max(-1.7, Math.min(0.6, logVal)).toFixed(3);
+        lblSpeed.textContent = spd.toFixed(2) + ' units/s';
+      }
+
+      function syncTimeSliderMax() {
+        if (state.t > state.maxSliderT) {
+          state.maxSliderT = Math.ceil(state.t / 50) * 50;
+          sliderTime.max = String(state.maxSliderT);
+        }
+        sliderTime.value = String(state.t);
+      }
+
+      function clearActivePellHighlight() {
+        pellButtons.forEach(b => b.classList.remove('active'));
+      }
+
+      // --- Control Events ---
+      btnModeContinuous.addEventListener('click', () => {
+        state.strobeOnly = false;
+        btnModeContinuous.classList.add('active-continuous');
+        btnModeStrobe.classList.remove('active-strobe');
+      });
+
+      btnModeStrobe.addEventListener('click', () => {
+        state.strobeOnly = true;
+        btnModeStrobe.classList.add('active-strobe');
+        btnModeContinuous.classList.remove('active-continuous');
+      });
+
+      btnPlay.addEventListener('click', () => {
+        state.stopAtTargetT = null;
+        clearActivePellHighlight();
+        setPlaying(!state.playing);
+      });
+
+      btnStepAnim.addEventListener('click', () => {
+        const nextInt = Math.floor(state.t + 1e-6) + 1;
+        state.stopAtTargetT = nextInt;
+        setPlaying(true);
+      });
+
+      btnStepInstant.addEventListener('click', () => {
+        state.stopAtTargetT = null;
+        setPlaying(false);
+        state.t = Math.floor(state.t + 1e-6) + 1;
+        state.flashAlpha = 1.0;
+        rebuildStrobeCache(Math.floor(state.t));
+        syncTimeSliderMax();
+      });
+
+      btnBurst100.addEventListener('click', () => {
+        state.stopAtTargetT = null;
+        setPlaying(false);
+        state.t = Math.floor(state.t) + 100;
+        state.flashAlpha = 1.0;
+        rebuildStrobeCache(Math.floor(state.t));
+        syncTimeSliderMax();
+      });
+
+      btnReset.addEventListener('click', () => {
+        state.stopAtTargetT = null;
+        clearActivePellHighlight();
+        setPlaying(false);
+        state.t = 0;
+        state.maxSliderT = 120;
+        sliderTime.max = '120';
+        sliderTime.value = '0';
+        invalidateStrobeCache();
+      });
+
+      sliderTime.addEventListener('input', () => {
+        state.stopAtTargetT = null;
+        clearActivePellHighlight();
+        setPlaying(false);
+        state.t = parseFloat(sliderTime.value);
+        rebuildStrobeCache(Math.floor(state.t));
+      });
+
+      sliderSpeed.addEventListener('input', () => {
+        const spd = Math.pow(10, parseFloat(sliderSpeed.value));
+        state.speed = spd;
+        lblSpeed.textContent = spd.toFixed(2) + ' units/s';
+      });
+
+      selectAlpha.addEventListener('change', () => {
+        clearActivePellHighlight();
+        state.alphaObj = ALPHAS[selectAlpha.value] || ALPHAS.sqrt2;
+        if (state.alphaObj.rational) {
+          lblAlphaType.textContent = 'Rational (periodic)';
+          lblAlphaType.style.color = '#fb7185';
+        } else {
+          lblAlphaType.textContent = 'Irrational (ergodic)';
+          lblAlphaType.style.color = '#38bdf8';
+        }
+        invalidateStrobeCache();
+      });
+
+      pellButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+          clearActivePellHighlight();
+          btn.classList.add('active');
+          // Ensure sqrt(2) is selected for Pell resonances
+          if (state.alphaObj.key !== 'sqrt2') {
+            selectAlpha.value = 'sqrt2';
+            state.alphaObj = ALPHAS.sqrt2;
+            lblAlphaType.textContent = 'Irrational (ergodic)';
+            lblAlphaType.style.color = '#38bdf8';
+          }
+          const startN = parseInt(btn.getAttribute('data-n'), 10);
+          const recSpeed = parseFloat(btn.getAttribute('data-speed'));
+          state.t = startN;
+          state.stopAtTargetT = startN + 1;
+          setSpeedValue(recSpeed);
+          invalidateStrobeCache();
+          syncTimeSliderMax();
+          setPlaying(true);
+        });
+      });
+
+      btnChirpZoom.addEventListener('click', () => {
+        state.adaptiveChirp = !state.adaptiveChirp;
+        btnChirpZoom.textContent = state.adaptiveChirp ? 'Adaptive Window' : 'Fixed Window (Δt=4)';
+        btnChirpZoom.classList.toggle('active', state.adaptiveChirp);
+      });
+
+      // =========================================================================
+      // VIEW 1: 3D TORUS & ORTHOGONAL SHADOW PROJECTION (Three.js + Canvas fallback)
+      // =========================================================================
+      const torusContainer = document.getElementById('torusContainer');
+      const TORUS_R = 2.55;
+      const TORUS_r = 0.92;
+      const SHADOW_X_OFFSET = 4.55;
+
+      // Camera spherical coordinates (custom smooth drag/zoom controller)
+      const camCtrl = {
+        theta: 0.62,
+        phi: 1.06,
+        radius: 9.6,
+        targetTheta: 0.62,
+        targetPhi: 1.06,
+        targetRadius: 9.6,
+        lookAtX: 0.85,
+        targetLookAtX: 0.85,
+        dragging: false,
+        lastX: 0,
+        lastY: 0
+      };
+
+      btnCamIso.addEventListener('click', () => {
+        camCtrl.targetTheta = 0.62;
+        camCtrl.targetPhi = 1.06;
+        camCtrl.targetRadius = 9.6;
+        camCtrl.targetLookAtX = 0.85;
+        btnCamIso.classList.add('active');
+        btnCamShadow.classList.remove('active');
+      });
+
+      btnCamShadow.addEventListener('click', () => {
+        // Align camera directly perpendicular to the shadow plane at X = SHADOW_X_OFFSET
+        camCtrl.targetTheta = Math.PI / 2;
+        camCtrl.targetPhi = Math.PI / 2;
+        camCtrl.targetRadius = 8.4;
+        camCtrl.targetLookAtX = 1.1;
+        btnCamShadow.classList.add('active');
+        btnCamIso.classList.remove('active');
+      });
+
+      torusContainer.addEventListener('pointerdown', (e) => {
+        camCtrl.dragging = true;
+        camCtrl.lastX = e.clientX;
+        camCtrl.lastY = e.clientY;
+        torusContainer.setPointerCapture(e.pointerId);
+      });
+
+      torusContainer.addEventListener('pointermove', (e) => {
+        if (!camCtrl.dragging) return;
+        const dx = e.clientX - camCtrl.lastX;
+        const dy = e.clientY - camCtrl.lastY;
+        camCtrl.lastX = e.clientX;
+        camCtrl.lastY = e.clientY;
+        camCtrl.targetTheta -= dx * 0.0075;
+        camCtrl.targetPhi = Math.max(0.18, Math.min(Math.PI - 0.18, camCtrl.targetPhi - dy * 0.0075));
+        btnCamIso.classList.remove('active');
+        btnCamShadow.classList.remove('active');
+      });
+
+      torusContainer.addEventListener('pointerup', () => { camCtrl.dragging = false; });
+      torusContainer.addEventListener('pointercancel', () => { camCtrl.dragging = false; });
+      torusContainer.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        camCtrl.targetRadius = Math.max(5.2, Math.min(16.0, camCtrl.targetRadius + e.deltaY * 0.006));
+      }, { passive: false });
+
+      function torusPoint3D(xFrac, yFrac, lift) {
+        const phi = 2 * Math.PI * xFrac;
+        const psi = 2 * Math.PI * yFrac;
+        const rr = TORUS_r + (lift || 0);
+        const rad = TORUS_R + rr * Math.cos(psi);
+        return {
+          X: rad * Math.cos(phi),
+          Y: rr * Math.sin(psi),
+          Z: -rad * Math.sin(phi)
+        };
+      }
+
+      // Shadow plane sits at X = SHADOW_X_OFFSET, displaying meridian circle (Z_s, Y_s) = (-r cos 2πy, r sin 2πy)
+      function shadowPoint3D(yFrac) {
+        const psi = 2 * Math.PI * yFrac;
+        const sr = TORUS_r * 1.35;
+        return {
+          X: SHADOW_X_OFFSET,
+          Y: sr * Math.sin(psi),
+          Z: -sr * Math.cos(psi)
+        };
+      }
+
+      let threeCtx = null;
+
+      function initThreeScene() {
+        if (!window.THREE) return null;
+        const THREE = window.THREE;
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
+        let renderer;
+        try {
+          renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        } catch (err) {
+          return null;
+        }
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        torusContainer.insertBefore(renderer.domElement, torusContainer.firstChild);
+
+        // Lighting
+        scene.add(new THREE.AmbientLight(0x94a3b8, 0.75));
+        const dir1 = new THREE.DirectionalLight(0x38bdf8, 0.9);
+        dir1.position.set(5, 8, 6);
+        scene.add(dir1);
+        const dir2 = new THREE.DirectionalLight(0xfbbf24, 0.45);
+        dir2.position.set(-6, -4, -4);
+        scene.add(dir2);
+
+        // Translucent Torus Surface + Subtle Wireframe
+        const torusGeo = new THREE.TorusGeometry(TORUS_R, TORUS_r, 36, 84);
+        torusGeo.rotateX(Math.PI / 2);
+        const torusMat = new THREE.MeshPhongMaterial({
+          color: 0x0f2447,
+          emissive: 0x061024,
+          specular: 0x38bdf8,
+          shininess: 45,
+          transparent: true,
+          opacity: 0.46,
+          depthWrite: false,
+          side: THREE.DoubleSide
+        });
+        const torusMesh = new THREE.Mesh(torusGeo, torusMat);
+        scene.add(torusMesh);
+
+        const wireGeo = new THREE.TorusGeometry(TORUS_R, TORUS_r + 0.004, 16, 40);
+        wireGeo.rotateX(Math.PI / 2);
+        const wireMat = new THREE.MeshBasicMaterial({
+          color: 0x38bdf8,
+          wireframe: true,
+          transparent: true,
+          opacity: 0.09
+        });
+        scene.add(new THREE.Mesh(wireGeo, wireMat));
+
+        // Moving meridian ring showing current x(t) slice on the torus
+        const merPts = [];
+        for (let i = 0; i <= 64; i++) {
+          const a = (i / 64) * Math.PI * 2;
+          merPts.push(new THREE.Vector3(TORUS_R + (TORUS_r + 0.018) * Math.cos(a), (TORUS_r + 0.018) * Math.sin(a), 0));
+        }
+        const meridianLine = new THREE.Line(
+          new THREE.BufferGeometry().setFromPoints(merPts),
+          new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.42 })
+        );
+        scene.add(meridianLine);
+
+        // Shadow Disc & Ring at X = SHADOW_X_OFFSET
+        const sr = TORUS_r * 1.35;
+        const shadowRingPts = [];
+        for (let i = 0; i <= 80; i++) {
+          const a = (i / 80) * Math.PI * 2;
+          shadowRingPts.push(new THREE.Vector3(SHADOW_X_OFFSET, sr * Math.sin(a), -sr * Math.cos(a)));
+        }
+        const shadowRing = new THREE.Line(
+          new THREE.BufferGeometry().setFromPoints(shadowRingPts),
+          new THREE.LineBasicMaterial({ color: 0x64748b, transparent: true, opacity: 0.7 })
+        );
+        scene.add(shadowRing);
+
+        const discGeo = new THREE.CircleGeometry(sr * 1.16, 48);
+        discGeo.rotateY(-Math.PI / 2);
+        const discMesh = new THREE.Mesh(
+          discGeo,
+          new THREE.MeshBasicMaterial({ color: 0x0b152b, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false })
+        );
+        discMesh.position.set(SHADOW_X_OFFSET + 0.02, 0, 0);
+        scene.add(discMesh);
+
+        // Pre-allocated Continuous History Line (faded older windings)
+        const MAX_HIST_VERTS = 8000;
+        const histPositions = new Float32Array(MAX_HIST_VERTS * 3);
+        const histGeo = new THREE.BufferGeometry();
+        histGeo.setAttribute('position', new THREE.BufferAttribute(histPositions, 3));
+        histGeo.setDrawRange(0, 0);
+        const histLine = new THREE.Line(
+          histGeo,
+          new THREE.LineBasicMaterial({ color: 0x0284c7, transparent: true, opacity: 0.36 })
+        );
+        scene.add(histLine);
+
+        // Pre-allocated Active Step Continuous Spiral [floor(t), t]
+        const MAX_STEP_VERTS = 14000;
+        const stepPositions = new Float32Array(MAX_STEP_VERTS * 3);
+        const stepGeo = new THREE.BufferGeometry();
+        stepGeo.setAttribute('position', new THREE.BufferAttribute(stepPositions, 3));
+        stepGeo.setDrawRange(0, 0);
+        const stepLine = new THREE.Line(
+          stepGeo,
+          new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.96 })
+        );
+        scene.add(stepLine);
+
+        // Pre-allocated Strobe Points on Torus + Strobe Points on Shadow Ring
+        const MAX_STROBES = 2000;
+        const strobeTorPos = new Float32Array(MAX_STROBES * 3);
+        const strobeTorGeo = new THREE.BufferGeometry();
+        strobeTorGeo.setAttribute('position', new THREE.BufferAttribute(strobeTorPos, 3));
+        strobeTorGeo.setDrawRange(0, 0);
+        const strobeTorPoints = new THREE.Points(
+          strobeTorGeo,
+          new THREE.PointsMaterial({ color: 0xfbbf24, size: 0.11, sizeAttenuation: true })
+        );
+        scene.add(strobeTorPoints);
+
+        const strobeShadPos = new Float32Array(MAX_STROBES * 3);
+        const strobeShadGeo = new THREE.BufferGeometry();
+        strobeShadGeo.setAttribute('position', new THREE.BufferAttribute(strobeShadPos, 3));
+        strobeShadGeo.setDrawRange(0, 0);
+        const strobeShadPoints = new THREE.Points(
+          strobeShadGeo,
+          new THREE.PointsMaterial({ color: 0xfbbf24, size: 0.1, sizeAttenuation: true })
+        );
+        scene.add(strobeShadPoints);
+
+        // Active Moving Spheres & Projection Laser Ray
+        const sphereGeo = new THREE.SphereGeometry(0.115, 20, 20);
+        const activeTorMesh = new THREE.Mesh(sphereGeo, new THREE.MeshBasicMaterial({ color: 0x7dd3fc }));
+        const activeShadMesh = new THREE.Mesh(sphereGeo, new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+        scene.add(activeTorMesh);
+        scene.add(activeShadMesh);
+
+        const lastStrobeTorMesh = new THREE.Mesh(
+          new THREE.SphereGeometry(0.125, 20, 20),
+          new THREE.MeshBasicMaterial({ color: 0xfbbf24 })
+        );
+        const lastStrobeShadMesh = new THREE.Mesh(
+          new THREE.SphereGeometry(0.125, 20, 20),
+          new THREE.MeshBasicMaterial({ color: 0xfbbf24 })
+        );
+        scene.add(lastStrobeTorMesh);
+        scene.add(lastStrobeShadMesh);
+
+        const rayPos = new Float32Array(6);
+        const rayGeo = new THREE.BufferGeometry();
+        rayGeo.setAttribute('position', new THREE.BufferAttribute(rayPos, 3));
+        const rayLine = new THREE.Line(
+          rayGeo,
+          new THREE.LineBasicMaterial({ color: 0xa78bfa, transparent: true, opacity: 0.85 })
+        );
+        scene.add(rayLine);
+
+        return {
+          THREE, scene, camera, renderer,
+          meridianLine,
+          histLine, histPositions, MAX_HIST_VERTS,
+          stepLine, stepPositions, MAX_STEP_VERTS,
+          strobeTorPoints, strobeTorPos, strobeShadPoints, strobeShadPos, MAX_STROBES,
+          activeTorMesh, activeShadMesh,
+          lastStrobeTorMesh, lastStrobeShadMesh,
+          rayLine, rayPos
+        };
+      }
+
+      threeCtx = initThreeScene();
+      const fallbackCanvas = document.getElementById('torusFallbackCanvas');
+      if (!threeCtx) {
+        fallbackCanvas.style.display = 'block';
+      }
+
+      function updateThreeView() {
+        // Smooth camera damping
+        camCtrl.theta += (camCtrl.targetTheta - camCtrl.theta) * 0.12;
+        camCtrl.phi += (camCtrl.targetPhi - camCtrl.phi) * 0.12;
+        camCtrl.radius += (camCtrl.targetRadius - camCtrl.radius) * 0.12;
+        camCtrl.lookAtX += (camCtrl.targetLookAtX - camCtrl.lookAtX) * 0.12;
+
+        if (!threeCtx) {
+          drawFallback3D();
+          return;
+        }
+
+        const {
+          camera, renderer, scene, meridianLine,
+          histLine, histPositions, MAX_HIST_VERTS,
+          stepLine, stepPositions, MAX_STEP_VERTS,
+          strobeTorPoints, strobeTorPos, strobeShadPoints, strobeShadPos, MAX_STROBES,
+          activeTorMesh, activeShadMesh, lastStrobeTorMesh, lastStrobeShadMesh,
+          rayLine, rayPos
+        } = threeCtx;
+
+        const rect = torusContainer.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) {
+          const needResize = Math.abs(renderer.domElement.clientWidth - rect.width) > 1 ||
+                             Math.abs(renderer.domElement.clientHeight - rect.height) > 1;
+          if (needResize) {
+            renderer.setSize(rect.width, rect.height, false);
+            camera.aspect = rect.width / rect.height;
+            camera.updateProjectionMatrix();
+          }
+        }
+
+        const sinPhi = Math.sin(camCtrl.phi);
+        camera.position.set(
+          camCtrl.lookAtX + camCtrl.radius * sinPhi * Math.cos(camCtrl.theta),
+          camCtrl.radius * Math.cos(camCtrl.phi),
+          camCtrl.radius * sinPhi * Math.sin(camCtrl.theta)
+        );
+        camera.lookAt(camCtrl.lookAtX, 0, 0);
+
+        const nFloor = Math.floor(state.t);
+        const effT = state.strobeOnly ? nFloor : state.t;
+        const cur = evalTorus(effT, state.alphaObj);
+        const pTor = torusPoint3D(cur.x, cur.y, 0.02);
+        const pShad = shadowPoint3D(cur.y);
+
+        meridianLine.rotation.y = 2 * Math.PI * cur.x;
+
+        // Update Strobe Points (most recent MAX_STROBES)
+        const totalStrobes = state.strobes.length;
+        const startIdx = Math.max(0, totalStrobes - MAX_STROBES);
+        let sCount = 0;
+        for (let i = startIdx; i < totalStrobes; i++) {
+          const sp = state.strobes[i];
+          const tp = torusPoint3D(sp.x, sp.y, 0.025);
+          const shp = shadowPoint3D(sp.y);
+          strobeTorPos[sCount * 3] = tp.X;
+          strobeTorPos[sCount * 3 + 1] = tp.Y;
+          strobeTorPos[sCount * 3 + 2] = tp.Z;
+          strobeShadPos[sCount * 3] = shp.X;
+          strobeShadPos[sCount * 3 + 1] = shp.Y;
+          strobeShadPos[sCount * 3 + 2] = shp.Z;
+          sCount++;
+        }
+        strobeTorPoints.geometry.attributes.position.needsUpdate = true;
+        strobeTorPoints.geometry.setDrawRange(0, sCount);
+        strobeShadPoints.geometry.attributes.position.needsUpdate = true;
+        strobeShadPoints.geometry.setDrawRange(0, sCount);
+
+        const lastStrobe = state.strobes[totalStrobes - 1] || { x: 0, y: 0 };
+        const lspTor = torusPoint3D(lastStrobe.x, lastStrobe.y, 0.03);
+        const lspShad = shadowPoint3D(lastStrobe.y);
+        lastStrobeTorMesh.position.set(lspTor.X, lspTor.Y, lspTor.Z);
+        lastStrobeShadMesh.position.set(lspShad.X, lspShad.Y, lspShad.Z);
+
+        if (state.strobeOnly) {
+          histLine.visible = false;
+          stepLine.visible = false;
+          activeTorMesh.visible = false;
+          activeShadMesh.visible = false;
+          rayPos[0] = lspTor.X; rayPos[1] = lspTor.Y; rayPos[2] = lspTor.Z;
+          rayPos[3] = lspShad.X; rayPos[4] = lspShad.Y; rayPos[5] = lspShad.Z;
+        } else {
+          histLine.visible = true;
+          stepLine.visible = true;
+          activeTorMesh.visible = true;
+          activeShadMesh.visible = true;
+          activeTorMesh.position.set(pTor.X, pTor.Y, pTor.Z);
+          activeShadMesh.position.set(pShad.X, pShad.Y, pShad.Z);
+          rayPos[0] = pTor.X; rayPos[1] = pTor.Y; rayPos[2] = pTor.Z;
+          rayPos[3] = pShad.X; rayPos[4] = pShad.Y; rayPos[5] = pShad.Z;
+
+          // Active Step Continuous Spiral [tStart, state.t]
+          const a = state.alphaObj.val;
+          const stepTurns = a * (state.t * state.t - nFloor * nFloor);
+          // Cap visual winding window at 380 turns so buffer never overflows even at n=500
+          let tStartStep = nFloor;
+          if (stepTurns > 380) {
+            tStartStep = Math.sqrt(Math.max(0, state.t * state.t - 380 / a));
+          }
+          const desiredStepVerts = Math.min(MAX_STEP_VERTS - 1, Math.max(48, Math.ceil(stepTurns * 26)));
+          const dtStep = state.t > tStartStep ? (state.t - tStartStep) / desiredStepVerts : 0;
+          let vStep = 0;
+          if (dtStep > 0) {
+            for (let i = 0; i <= desiredStepVerts; i++) {
+              const tt = tStartStep + i * dtStep;
+              const c = evalTorus(tt, state.alphaObj);
+              const pt = torusPoint3D(c.x, c.y, 0.016);
+              stepPositions[vStep * 3] = pt.X;
+              stepPositions[vStep * 3 + 1] = pt.Y;
+              stepPositions[vStep * 3 + 2] = pt.Z;
+              vStep++;
+            }
+          }
+          stepLine.geometry.attributes.position.needsUpdate = true;
+          stepLine.geometry.setDrawRange(0, vStep);
+
+          // History Continuous Spiral (up to ~18 minor revolutions prior to nFloor)
+          let vHist = 0;
+          if (nFloor > 0) {
+            const yAtFloor = a * nFloor * nFloor;
+            const yHistStart = Math.max(0, yAtFloor - 18);
+            const tHistStart = Math.sqrt(yHistStart / a);
+            const histTurns = yAtFloor - yHistStart;
+            const histSegs = Math.min(MAX_HIST_VERTS - 1, Math.max(60, Math.ceil(histTurns * 24)));
+            const dtHist = (nFloor - tHistStart) / histSegs;
+            if (dtHist > 0) {
+              for (let i = 0; i <= histSegs; i++) {
+                const tt = tHistStart + i * dtHist;
+                const c = evalTorus(tt, state.alphaObj);
+                const pt = torusPoint3D(c.x, c.y, 0.01);
+                histPositions[vHist * 3] = pt.X;
+                histPositions[vHist * 3 + 1] = pt.Y;
+                histPositions[vHist * 3 + 2] = pt.Z;
+                vHist++;
+              }
+            }
+          }
+          histLine.geometry.attributes.position.needsUpdate = true;
+          histLine.geometry.setDrawRange(0, vHist);
+        }
+
+        rayLine.geometry.attributes.position.needsUpdate = true;
+        renderer.render(scene, camera);
+      }
+
+      // Pure 2D Canvas 3D-projection fallback if WebGL/CDN is unavailable
+      function drawFallback3D() {
+        const ctx = setupHiDPICanvas(fallbackCanvas, torusContainer);
+        if (!ctx) return;
+        const w = torusContainer.clientWidth;
+        const h = torusContainer.clientHeight;
+        ctx.clearRect(0, 0, w, h);
+
+        const sinP = Math.sin(camCtrl.phi), cosP = Math.cos(camCtrl.phi);
+        const sinT = Math.sin(camCtrl.theta), cosT = Math.cos(camCtrl.theta);
+        const camX = camCtrl.lookAtX + camCtrl.radius * sinP * cosT;
+        const camY = camCtrl.radius * cosP;
+        const camZ = camCtrl.radius * sinP * sinT;
+
+        // Forward basis vector
+        let fx = camCtrl.lookAtX - camX, fy = -camY, fz = -camZ;
+        const fl = Math.hypot(fx, fy, fz) || 1;
+        fx /= fl; fy /= fl; fz /= fl;
+        // Right = forward x up(0,1,0)
+        let rx = -fz, ry = 0, rz = fx;
+        const rl = Math.hypot(rx, ry, rz) || 1;
+        rx /= rl; rz /= rl;
+        // Up = right x forward
+        const ux = ry * fz - rz * fy;
+        const uy = rz * fx - rx * fz;
+        const uz = rx * fy - ry * fx;
+        const fovScale = Math.min(w, h) * 1.15;
+
+        function proj(pt) {
+          const dx = pt.X - camX, dy = pt.Y - camY, dz = pt.Z - camZ;
+          const zCam = dx * fx + dy * fy + dz * fz;
+          if (zCam <= 0.2) return null;
+          const xCam = dx * rx + dy * ry + dz * rz;
+          const yCam = dx * ux + dy * uy + dz * uz;
+          return { x: w * 0.5 + (xCam / zCam) * fovScale, y: h * 0.5 - (yCam / zCam) * fovScale };
+        }
+
+        // Draw wireframe torus rings
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.16)';
+        ctx.lineWidth = 1;
+        for (let i = 0; i < 16; i++) {
+          ctx.beginPath();
+          for (let j = 0; j <= 32; j++) {
+            const p = proj(torusPoint3D(i / 16, j / 32, 0));
+            if (p) (j === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+          }
+          ctx.stroke();
+        }
+
+        // Draw shadow ring
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.65)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        for (let j = 0; j <= 64; j++) {
+          const p = proj(shadowPoint3D(j / 64));
+          if (p) (j === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+        }
+        ctx.stroke();
+
+        const nFloor = Math.floor(state.t);
+        if (!state.strobeOnly && state.t > nFloor) {
+          ctx.strokeStyle = '#38bdf8';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          const steps = 400;
+          for (let i = 0; i <= steps; i++) {
+            const tt = nFloor + (state.t - nFloor) * (i / steps);
+            const c = evalTorus(tt, state.alphaObj);
+            const p = proj(torusPoint3D(c.x, c.y, 0.015));
+            if (p) (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+          }
+          ctx.stroke();
+        }
+
+        const effT = state.strobeOnly ? nFloor : state.t;
+        const cur = evalTorus(effT, state.alphaObj);
+        const p1 = proj(torusPoint3D(cur.x, cur.y, 0.02));
+        const p2 = proj(shadowPoint3D(cur.y));
+        if (p1 && p2) {
+          ctx.strokeStyle = '#a78bfa';
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          ctx.moveTo(p1.x, p1.y);
+          ctx.lineTo(p2.x, p2.y);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = state.strobeOnly ? '#fbbf24' : '#38bdf8';
+          ctx.beginPath(); ctx.arc(p1.x, p1.y, 5, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(p2.x, p2.y, 5, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+
+      // =========================================================================
+      // HiDPI 2D Canvas Setup Helper
+      // =========================================================================
+      function setupHiDPICanvas(canvas, container) {
+        const w = container.clientWidth;
+        const h = container.clientHeight;
+        if (w <= 0 || h <= 0) return null;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const targetW = Math.floor(w * dpr);
+        const targetH = Math.floor(h * dpr);
+        if (canvas.width !== targetW || canvas.height !== targetH) {
+          canvas.width = targetW;
+          canvas.height = targetH;
+        }
+        const ctx = canvas.getContext('2d');
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        return ctx;
+      }
+
+      // =========================================================================
+      // VIEW 2: SHADOW CIRCLE S^1 + INNER WINDING SPIRAL + WEYL HISTOGRAM
+      // =========================================================================
+      const circleWrap = document.getElementById('circleWrap');
+      const circleCanvas = document.getElementById('circleCanvas');
+
+      function drawCircleView() {
+        const ctx = setupHiDPICanvas(circleCanvas, circleWrap);
+        if (!ctx) return;
+        const w = circleWrap.clientWidth;
+        const h = circleWrap.clientHeight;
+        ctx.clearRect(0, 0, w, h);
+
+        const cx = w * 0.5;
+        const cy = h * 0.5;
+        const maxR = Math.min(w, h) * 0.44;
+        const circleR = maxR * 0.68;
+        const histBaseR = circleR + 10;
+        const histMaxBar = maxR - histBaseR;
+
+        // Angle convention: y=0 at right (3 o'clock), counter-clockwise positive (-2πy in screen Y)
+        function angleOf(yFrac) {
+          return -2 * Math.PI * yFrac;
+        }
+
+        // 1. Outer 24-bin Weyl Equidistribution Histogram
+        const totalStrobes = Math.max(1, state.strobes.length);
+        const idealShare = 1 / NUM_BINS;
+        let maxShare = idealShare * 2.2;
+        for (let b = 0; b < NUM_BINS; b++) {
+          const sh = state.bins[b] / totalStrobes;
+          if (sh > maxShare) maxShare = sh;
+        }
+
+        // Reference dashed circle for uniform density (1/24)
+        const idealR = histBaseR + (idealShare / maxShare) * histMaxBar;
+        ctx.strokeStyle = 'rgba(52, 211, 153, 0.32)';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.arc(cx, cy, idealR, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        const gapAng = 0.014;
+        for (let b = 0; b < NUM_BINS; b++) {
+          const share = state.bins[b] / totalStrobes;
+          if (share <= 0) continue;
+          const barLen = Math.max(2, (share / maxShare) * histMaxBar);
+          const aStart = -2 * Math.PI * ((b + 1) / NUM_BINS) + gapAng;
+          const aEnd = -2 * Math.PI * (b / NUM_BINS) - gapAng;
+          ctx.fillStyle = state.alphaObj.rational ? 'rgba(251, 113, 133, 0.52)' : 'rgba(52, 211, 153, 0.42)';
+          ctx.strokeStyle = state.alphaObj.rational ? 'rgba(251, 113, 133, 0.85)' : 'rgba(52, 211, 153, 0.8)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.arc(cx, cy, histBaseR + barLen, aStart, aEnd, false);
+          ctx.arc(cx, cy, histBaseR, aEnd, aStart, true);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        }
+
+        // 2. Main Circle S^1
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(cx, cy, circleR, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Cardinal ticks (0, 0.25, 0.5, 0.75)
+        ctx.fillStyle = '#64748b';
+        ctx.font = '11px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        const ticks = [
+          { y: 0.0, lbl: '0' },
+          { y: 0.25, lbl: '0.25' },
+          { y: 0.5, lbl: '0.5' },
+          { y: 0.75, lbl: '0.75' }
+        ];
+        ticks.forEach(tk => {
+          const a = angleOf(tk.y);
+          ctx.fillText(tk.lbl, cx + (circleR - 15) * Math.cos(a), cy + (circleR - 15) * Math.sin(a));
+        });
+
+        const nFloor = Math.floor(state.t);
+        const tau = state.t - nFloor;
+
+        // 3. Inner Winding Spiral Gauge for current step [nFloor, state.t]
+        // Lets the human eye SEE 7, 10, 41, or 239 actual revolutions expanding radially inside S^1!
+        if (!state.strobeOnly && tau > 0.0005) {
+          const yStart = state.alphaObj.val * nFloor * nFloor;
+          const yNow = state.alphaObj.val * state.t * state.t;
+          const turnsSoFar = yNow - yStart;
+          const fullStepTurns = Math.max(1, state.alphaObj.val * (2 * nFloor + 1));
+
+          const rInner = circleR * 0.24;
+          const rOuter = circleR * 0.96;
+          // Sub-sample up to last 120 turns so ultra-high n stays crisp
+          const drawTurns = Math.min(turnsSoFar, 120);
+          const yDrawStart = yNow - drawTurns;
+          const segs = Math.min(3200, Math.max(48, Math.ceil(drawTurns * 32)));
+
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.72)';
+          ctx.lineWidth = turnsSoFar > 35 ? 1.15 : 1.8;
+          ctx.beginPath();
+          for (let i = 0; i <= segs; i++) {
+            const yy = yDrawStart + (i / segs) * drawTurns;
+            const prog = (yy - yStart) / fullStepTurns;
+            const rad = rInner + Math.min(1, Math.max(0, prog)) * (rOuter - rInner);
+            const ang = angleOf(frac(yy));
+            const px = cx + rad * Math.cos(ang);
+            const py = cy + rad * Math.sin(ang);
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.stroke();
+        }
+
+        // 4. Historical Strobe Dots on S^1 (last 80 points)
+        const sLen = state.strobes.length;
+        const sFrom = Math.max(0, sLen - 80);
+        for (let i = sFrom; i < sLen; i++) {
+          const sp = state.strobes[i];
+          const age = (sLen - 1 - i) / 80;
+          const ang = angleOf(sp.y);
+          const px = cx + circleR * Math.cos(ang);
+          const py = cy + circleR * Math.sin(ang);
+          ctx.fillStyle = i === sLen - 1 ? '#fbbf24' : `rgba(251, 191, 36, ${0.75 * (1 - age * 0.8)})`;
+          ctx.beginPath();
+          ctx.arc(px, py, i === sLen - 1 ? 5.5 : 3.0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // 5. Apparent Stroboscopic Jump Arc between y_{n-1} and y_n
+        if (sLen >= 2) {
+          const prevS = state.strobes[sLen - 2];
+          const currS = state.strobes[sLen - 1];
+          const delta = signedCircleDelta(prevS.y, currS.y);
+          const a1 = angleOf(prevS.y);
+          const a2 = a1 - 2 * Math.PI * delta;
+          const arcColor = delta < 0 ? '#fb7185' : '#fbbf24';
+
+          ctx.strokeStyle = arcColor;
+          ctx.lineWidth = 3.2;
+          ctx.beginPath();
+          ctx.arc(cx, cy, circleR, a1, a2, delta > 0);
+          ctx.stroke();
+
+          // Chord arrow inside circle highlighting apparent jump
+          const p1x = cx + circleR * Math.cos(a1), p1y = cy + circleR * Math.sin(a1);
+          const p2x = cx + circleR * Math.cos(a2), p2y = cy + circleR * Math.sin(a2);
+          ctx.strokeStyle = delta < 0 ? 'rgba(251, 113, 133, 0.7)' : 'rgba(251, 191, 36, 0.65)';
+          ctx.lineWidth = 1.6;
+          ctx.setLineDash([4, 3]);
+          ctx.beginPath();
+          ctx.moveTo(p1x, p1y);
+          ctx.lineTo(p2x, p2y);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        // 6. Active Continuous Point & Strobe Flash Halo
+        const cur = evalTorus(state.strobeOnly ? nFloor : state.t, state.alphaObj);
+        const curAng = angleOf(cur.y);
+        const ax = cx + circleR * Math.cos(curAng);
+        const ay = cy + circleR * Math.sin(curAng);
+
+        if (!state.strobeOnly) {
+          // Radial spoke
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.4)';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.lineTo(ax, ay);
+          ctx.stroke();
+
+          // Glowing cyan active point
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.28)';
+          ctx.beginPath(); ctx.arc(ax, ay, 11, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#7dd3fc';
+          ctx.beginPath(); ctx.arc(ax, ay, 5.5, 0, Math.PI * 2); ctx.fill();
+        }
+
+        if (state.flashAlpha > 0.02 && sLen > 0) {
+          const ls = state.strobes[sLen - 1];
+          const la = angleOf(ls.y);
+          const lx = cx + circleR * Math.cos(la);
+          const ly = cy + circleR * Math.sin(la);
+          ctx.strokeStyle = `rgba(251, 191, 36, ${state.flashAlpha})`;
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(lx, ly, 6 + (1 - state.flashAlpha) * 20, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        // Center Hub Counter
+        const stepRealTurns = state.strobeOnly ? 0 : state.alphaObj.val * (state.t * state.t - nFloor * nFloor);
+        ctx.fillStyle = 'rgba(6, 9, 19, 0.82)';
+        ctx.beginPath();
+        ctx.arc(cx, cy, circleR * 0.23, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        ctx.fillStyle = state.strobeOnly ? '#fbbf24' : '#38bdf8';
+        ctx.font = 'bold 13px ui-monospace, monospace';
+        ctx.fillText(
+          state.strobeOnly ? ('n=' + nFloor) : (Math.floor(stepRealTurns) + ' rev'),
+          cx,
+          cy - 5
+        );
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '10px system-ui, sans-serif';
+        ctx.fillText(state.strobeOnly ? 'strobe' : 'in step', cx, cy + 9);
+      }
+
+      // =========================================================================
+      // VIEW 3: UNFOLDED FLAT TORUS [0, 1)^2 (Slope dy/dx = t)
+      // =========================================================================
+      const flatWrap = document.getElementById('flatWrap');
+      const flatCanvas = document.getElementById('flatCanvas');
+
+      function drawWrappedTrajectory(ctx, px0, py0, size, tFrom, tTo, steps, strokeStyle, lineWidth) {
+        if (tTo <= tFrom) return;
+        ctx.strokeStyle = strokeStyle;
+        ctx.lineWidth = lineWidth;
+        ctx.beginPath();
+        let prev = null;
+        for (let i = 0; i <= steps; i++) {
+          const tt = tFrom + (tTo - tFrom) * (i / steps);
+          const c = evalTorus(tt, state.alphaObj);
+          const sx = px0 + c.x * size;
+          const sy = py0 + (1 - c.y) * size;
+          if (!prev || Math.abs(c.x - prev.x) > 0.45 || Math.abs(c.y - prev.y) > 0.45) {
+            ctx.moveTo(sx, sy);
+          } else {
+            ctx.lineTo(sx, sy);
+          }
+          prev = c;
+        }
+        ctx.stroke();
+      }
+
+      function drawFlatTorusView() {
+        const ctx = setupHiDPICanvas(flatCanvas, flatWrap);
+        if (!ctx) return;
+        const w = flatWrap.clientWidth;
+        const h = flatWrap.clientHeight;
+        ctx.clearRect(0, 0, w, h);
+
+        const padTop = 18, padBottom = 42, padSides = 36;
+        const size = Math.min(w - padSides * 2, h - padTop - padBottom);
+        const px0 = (w - size) * 0.5;
+        const py0 = padTop + (h - padTop - padBottom - size) * 0.5;
+
+        // Square background & grid
+        ctx.fillStyle = 'rgba(8, 13, 26, 0.78)';
+        ctx.fillRect(px0, py0, size, size);
+
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.12)';
+        ctx.lineWidth = 1;
+        for (let g = 1; g < 4; g++) {
+          const off = (g / 4) * size;
+          ctx.beginPath();
+          ctx.moveTo(px0 + off, py0); ctx.lineTo(px0 + off, py0 + size);
+          ctx.moveTo(px0, py0 + off); ctx.lineTo(px0 + size, py0 + off);
+          ctx.stroke();
+        }
+
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.42)';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(px0, py0, size, size);
+
+        // Axis labels
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '11px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('x(t) = 2αt mod 1  →', px0 + size * 0.5, py0 + size + 16);
+        ctx.save();
+        ctx.translate(px0 - 15, py0 + size * 0.5);
+        ctx.rotate(-Math.PI / 2);
+        ctx.fillText('y(t) = αt² mod 1  →', 0, 0);
+        ctx.restore();
+
+        const nFloor = Math.floor(state.t);
+        const a = state.alphaObj.val;
+
+        if (!state.strobeOnly) {
+          // Faded previous ~14 wraps
+          if (nFloor > 0) {
+            const yFloor = a * nFloor * nFloor;
+            const tHistStart = Math.sqrt(Math.max(0, yFloor - 14) / a);
+            const histTurns = yFloor - a * tHistStart * tHistStart;
+            const segs = Math.min(2400, Math.max(80, Math.ceil(histTurns * 36)));
+            drawWrappedTrajectory(ctx, px0, py0, size, tHistStart, nFloor, segs, 'rgba(56, 189, 248, 0.25)', 1.2);
+          }
+
+          // Bright current step [nFloor, state.t] (capped to last 45 wraps so square doesn't turn solid cyan at n=85)
+          const stepTurns = a * (state.t * state.t - nFloor * nFloor);
+          let tStepStart = nFloor;
+          if (stepTurns > 45) {
+            tStepStart = Math.sqrt(Math.max(0, state.t * state.t - 45 / a));
+          }
+          const activeTurns = a * (state.t * state.t - tStepStart * tStepStart);
+          const stepSegs = Math.min(3500, Math.max(60, Math.ceil(activeTurns * 40)));
+          drawWrappedTrajectory(ctx, px0, py0, size, tStepStart, state.t, stepSegs, '#38bdf8', 1.75);
+        }
+
+        // Strobe points (x_n, y_n)
+        const sLen = state.strobes.length;
+        const sStart = Math.max(0, sLen - 600);
+        for (let i = sStart; i < sLen; i++) {
+          const sp = state.strobes[i];
+          const sx = px0 + sp.x * size;
+          const sy = py0 + (1 - sp.y) * size;
+          const isLast = i === sLen - 1;
+          ctx.fillStyle = isLast ? '#fbbf24' : 'rgba(251, 191, 36, 0.72)';
+          ctx.beginPath();
+          ctx.arc(sx, sy, isLast ? 5.0 : 2.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Current continuous head
+        if (!state.strobeOnly) {
+          const cur = evalTorus(state.t, state.alphaObj);
+          const cx = px0 + cur.x * size;
+          const cy = py0 + (1 - cur.y) * size;
+          ctx.fillStyle = '#7dd3fc';
+          ctx.beginPath();
+          ctx.arc(cx, cy, 4.8, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // =========================================================================
+      // VIEW 4: CHIRP SIGNAL cos(2π α t²) & STROBOSCOPIC ALIASING
+      // =========================================================================
+      const chirpWrap = document.getElementById('chirpWrap');
+      const chirpCanvas = document.getElementById('chirpCanvas');
+
+      function drawChirpView() {
+        const ctx = setupHiDPICanvas(chirpCanvas, chirpWrap);
+        if (!ctx) return;
+        const w = chirpWrap.clientWidth;
+        const h = chirpWrap.clientHeight;
+        ctx.clearRect(0, 0, w, h);
+
+        const padL = 38, padR = 18, padT = 22, padB = 46;
+        const plotW = w - padL - padR;
+        const plotH = h - padT - padB;
+        if (plotW <= 10 || plotH <= 10) return;
+
+        const midY = padT + plotH * 0.5;
+        const amp = plotH * 0.41;
+
+        // Determine sliding time window [tMin, tMax]
+        // Always include at least two consecutive integer strobes so the aliased dashed wave is visible!
+        let winWidth = 4.2;
+        if (state.adaptiveChirp) {
+          if (state.t > 40) winWidth = 1.35;
+          else if (state.t > 10) winWidth = 2.25;
+          else if (state.t > 4) winWidth = 3.2;
+        }
+        let tMax = Math.max(winWidth, state.t + winWidth * 0.24);
+        let tMin = tMax - winWidth;
+
+        function xOfT(tt) {
+          return padL + ((tt - tMin) / winWidth) * plotW;
+        }
+        function yOfVal(v) {
+          return midY - v * amp;
+        }
+
+        // Zero axis & bounds
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.2)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(padL, midY); ctx.lineTo(padL + plotW, midY);
+        ctx.moveTo(padL, midY - amp); ctx.lineTo(padL + plotW, midY - amp);
+        ctx.moveTo(padL, midY + amp); ctx.lineTo(padL + plotW, midY + amp);
+        ctx.stroke();
+
+        ctx.fillStyle = '#64748b';
+        ctx.font = '10.5px ui-monospace, monospace';
+        ctx.textAlign = 'right';
+        ctx.fillText('+1', padL - 6, midY - amp + 3);
+        ctx.fillText('0', padL - 6, midY + 3);
+        ctx.fillText('-1', padL - 6, midY + amp + 3);
+
+        // Integer strobe vertical grid lines
+        const nFirst = Math.max(0, Math.ceil(tMin));
+        const nLast = Math.floor(tMax);
+        ctx.textAlign = 'center';
+        for (let k = nFirst; k <= nLast; k++) {
+          const xk = xOfT(k);
+          ctx.strokeStyle = k <= Math.floor(state.t) ? 'rgba(251, 191, 36, 0.22)' : 'rgba(148, 163, 184, 0.1)';
+          ctx.beginPath();
+          ctx.moveTo(xk, padT);
+          ctx.lineTo(xk, padT + plotH);
+          ctx.stroke();
+          ctx.fillStyle = '#94a3b8';
+          ctx.fillText('n=' + k, xk, padT + plotH + 13);
+        }
+
+        // 1. Continuous High-Frequency Carrier Wave cos(2π α τ²)
+        if (!state.strobeOnly) {
+          const samples = Math.min(2600, Math.max(900, Math.floor(plotW * 2.5)));
+          const drawEnd = Math.min(tMax, state.t);
+          if (drawEnd > tMin) {
+            ctx.strokeStyle = 'rgba(56, 189, 248, 0.85)';
+            ctx.lineWidth = state.t > 35 ? 1.05 : 1.65;
+            ctx.beginPath();
+            for (let i = 0; i <= samples; i++) {
+              const tt = tMin + (drawEnd - tMin) * (i / samples);
+              const c = evalTorus(tt, state.alphaObj);
+              const val = Math.cos(2 * Math.PI * c.y);
+              const sx = xOfT(tt);
+              const sy = yOfVal(val);
+              if (i === 0) ctx.moveTo(sx, sy);
+              else ctx.lineTo(sx, sy);
+            }
+            ctx.stroke();
+          }
+
+          // Faint future preview up to tMax
+          if (tMax > state.t) {
+            ctx.strokeStyle = 'rgba(56, 189, 248, 0.16)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            const futSamples = 450;
+            const futStart = Math.max(tMin, state.t);
+            for (let i = 0; i <= futSamples; i++) {
+              const tt = futStart + (tMax - futStart) * (i / futSamples);
+              const c = evalTorus(tt, state.alphaObj);
+              const sx = xOfT(tt);
+              const sy = yOfVal(Math.cos(2 * Math.PI * c.y));
+              if (i === 0) ctx.moveTo(sx, sy);
+              else ctx.lineTo(sx, sy);
+            }
+            ctx.stroke();
+          }
+        }
+
+        // 2. Aliased Phantom Envelope connecting integer samples (n, cos(2π y_n))
+        const maxSampleN = Math.floor(state.t);
+        const visStartN = Math.max(0, nFirst - 1);
+        const visEndN = Math.min(maxSampleN, nLast + 1);
+
+        if (visEndN >= visStartN + 1) {
+          ctx.strokeStyle = '#fb7185';
+          ctx.lineWidth = 2.1;
+          ctx.setLineDash([6, 4]);
+          ctx.beginPath();
+          for (let k = visStartN; k <= visEndN; k++) {
+            const sp = evalStrobe(k, state.alphaObj);
+            const sx = xOfT(k);
+            const sy = yOfVal(Math.cos(2 * Math.PI * sp.y));
+            if (k === visStartN) ctx.moveTo(sx, sy);
+            else ctx.lineTo(sx, sy);
+          }
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        // 3. Golden Integer Sample Dots
+        for (let k = nFirst; k <= Math.min(maxSampleN, nLast); k++) {
+          const sp = evalStrobe(k, state.alphaObj);
+          const sx = xOfT(k);
+          const sy = yOfVal(Math.cos(2 * Math.PI * sp.y));
+          ctx.fillStyle = '#fbbf24';
+          ctx.beginPath();
+          ctx.arc(sx, sy, k === maxSampleN ? 5.5 : 4.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Current continuous marker
+        if (!state.strobeOnly) {
+          const cur = evalTorus(state.t, state.alphaObj);
+          const cx = xOfT(state.t);
+          const cy = yOfVal(Math.cos(2 * Math.PI * cur.y));
+          ctx.fillStyle = '#7dd3fc';
+          ctx.beginPath();
+          ctx.arc(cx, cy, 4.8, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // =========================================================================
+      // TELEMETRY READOUTS & MAIN ANIMATION LOOP
+      // =========================================================================
+      function updateTelemetry() {
+        const nFloor = Math.floor(state.t);
+        const effT = state.strobeOnly ? nFloor : state.t;
+        const cur = evalTorus(effT, state.alphaObj);
+        const a = state.alphaObj.val;
+
+        lblTime.textContent = 't = ' + state.t.toFixed(3);
+        metStep.textContent = `n = ${nFloor} (t = ${state.t.toFixed(2)})`;
+        metTorCoords.textContent = `x = ${cur.x.toFixed(4)}, y = ${cur.y.toFixed(4)}`;
+
+        const instFreq = 2 * a * effT;
+        metFreq.textContent = instFreq.toFixed(2) + ' rev/unit';
+        if (instFreq > 0.5) {
+          metNyquist.textContent = `${(instFreq / 0.5).toFixed(1)}× above Nyquist limit (0.5)`;
+        } else {
+          metNyquist.textContent = `Acceleration ÿ = 2α = ${(2 * a).toFixed(2)} rev/unit²`;
+        }
+
+        // Real revolutions in step [nFloor, nFloor+1] (or [nFloor-1, nFloor] right after integer hit)
+        const refN = (state.t - nFloor < 0.001 && nFloor > 0) ? (nFloor - 1) : nFloor;
+        const stepFullTurns = (2 * refN + 1) * a;
+        metRealTurns.textContent = stepFullTurns.toFixed(3) + ' rev';
+        metTotalTurns.textContent = `Total accumulated: ${(a * effT * effT).toFixed(2)} rev`;
+
+        const yFrom = evalStrobe(refN, state.alphaObj).y;
+        const yTo = evalStrobe(refN + 1, state.alphaObj).y;
+        const appDelta = signedCircleDelta(yFrom, yTo);
+        const appDeg = appDelta * 360;
+        const signStr = appDeg >= 0 ? '+' : '';
+        metStrobeJump.textContent = `${signStr}${appDeg.toFixed(2)}° (n=${refN}→${refN + 1})`;
+        metStrobeJump.style.color = appDeg < 0 ? '#fb7185' : (Math.abs(appDeg) < 8 ? '#38bdf8' : '#fbbf24');
+
+        const hiddenTurns = Math.round(stepFullTurns - appDelta);
+        metIllusionNote.textContent = appDeg < 0
+          ? `Wagon-wheel reversal! (${hiddenTurns} rev hidden)`
+          : `Hidden full revolutions: ${hiddenTurns}`;
+
+        const countN = state.strobes.length;
+        const meanY = countN > 0 ? (state.sumY / countN) : 0;
+        metWeylSpread.textContent = `N = ${countN} strobe pts`;
+        metWeylMean.textContent = `Mean ⟨y⟩ = ${meanY.toFixed(3)} (ideal 0.500)`;
+
+        const curStepTurns = a * (state.t * state.t - nFloor * nFloor);
+        badgeCircleTurns.textContent = state.strobeOnly
+          ? `Strobe: n = ${nFloor}`
+          : `Windings in current step: ${curStepTurns.toFixed(2)}`;
+        badgeSlope.textContent = `Slope dy/dx = ${effT.toFixed(2)}`;
+
+        const lastS = state.strobes[countN - 1] || { n: 0, y: 0 };
+        strobeBanner.textContent = `Latest strobe n=${lastS.n}: y = ${lastS.y.toFixed(4)}`;
+        strobeBanner.style.borderColor = state.flashAlpha > 0.2
+          ? 'rgba(251, 191, 36, 0.95)'
+          : 'rgba(251, 191, 36, 0.38)';
+      }
+
+      let lastFrameTime = performance.now();
+
+      function tick(now) {
+        const dtSec = Math.min(0.05, Math.max(0, (now - lastFrameTime) / 1000));
+        lastFrameTime = now;
+
+        if (state.playing) {
+          const prevFloor = Math.floor(state.t);
+          let nextT = state.t + state.speed * dtSec;
+
+          if (state.stopAtTargetT !== null && nextT >= state.stopAtTargetT) {
+            nextT = state.stopAtTargetT;
+            state.stopAtTargetT = null;
+            setPlaying(false);
+          }
+
+          state.t = nextT;
+          const newFloor = Math.floor(state.t);
+          if (newFloor > prevFloor) {
+            rebuildStrobeCache(newFloor);
+            state.flashAlpha = 1.0;
+          }
+          syncTimeSliderMax();
+        }
+
+        if (state.flashAlpha > 0) {
+          state.flashAlpha = Math.max(0, state.flashAlpha - dtSec * 2.2);
+        }
+
+        updateTelemetry();
+        updateThreeView();
+        drawCircleView();
+        drawFlatTorusView();
+        drawChirpView();
+
+        requestAnimationFrame(tick);
+      }
+
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>
